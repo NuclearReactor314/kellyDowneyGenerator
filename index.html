@@ -6,7 +6,7 @@
 <title>Kelly Downey Generator</title>
 </head>
 <body>
-<h1>kim jong un Generator</h1>
+<h1>Kelly Downey Generator</h1>
 <p><label>Your image: <input id="a" type="file" accept="image/*"></label></p>
 <p><button id="go" disabled>Generate</button></p>
 <p id="msg" role="status">Choose an image.</p>
@@ -28,7 +28,7 @@ const ready=()=>{go.disabled=!(data.a&&data.b); if(!go.disabled) msg.textContent
 const target=new Image();
 target.onload=()=>{data.b=pixels(target); ready();};
 target.onerror=()=>{msg.textContent='target.jpg is missing. Put it in the same folder as index.html.';};
-target.src='target.jpg';
+target.src='target1.jpg';
 
 document.getElementById('a').onchange=async e=>{
   const f=e.target.files[0]; if(!f) return;
@@ -55,7 +55,7 @@ function solve(A,B){
 let frame;
 go.onclick=()=>{
   cancelAnimationFrame(frame);
-  go.disabled=true; msg.textContent='deporting...';
+  go.disabled=true; msg.textContent='hmmm...';
   setTimeout(()=>{
     const A=data.a.data, at=solve(A,data.b.data), out=ctx.createImageData(N,N);
     const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -72,7 +72,7 @@ go.onclick=()=>{
       }
       ctx.putImageData(out,0,0);
       if(p<1) frame=requestAnimationFrame(draw);
-      else{msg.textContent='welcome to north korea :P';go.disabled=false;}
+      else{msg.textContent='hi Kelly';go.disabled=false;}
     };
     frame=requestAnimationFrame(draw);
   },50);
