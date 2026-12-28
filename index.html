@@ -2,53 +2,40 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pixel Shuffle</title>
-<meta name="claude:search" content="Turns one image into another by rearranging its pixels. You pick a starting image and a target image, then watch the pixels fly into place. Images stay in your browser. Similar to pixel rearranging or image morphing toys.">
-<style>
-:root{color-scheme:light;--bg:#eef0f6;--ink:#1c1f3a;--card:#fff;--accent:#4438ca;--on:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14162b;--ink:#eceefb;--card:#21243f;--accent:#a5a0ff;--on:#14162b}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#14162b;--ink:#eceefb;--card:#21243f;--accent:#a5a0ff;--on:#14162b}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-main{max-width:34rem;margin:auto;padding:1.5rem 1rem}
-h1{margin:0 0 .25rem;font-size:2rem}
-.picks{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
-label{background:var(--card);border:2px dashed var(--accent);border-radius:8px;padding:.75rem;min-width:0;cursor:pointer}
-input{width:100%;margin-top:.5rem;font:inherit;font-size:.8rem}
-button{width:100%;margin:.75rem 0;padding:.8rem;font:600 1rem system-ui;border:0;border-radius:8px;background:var(--accent);color:var(--on);cursor:pointer}
-button:disabled{opacity:.45;cursor:default}
-canvas{display:block;width:100%;aspect-ratio:1;background:var(--card);border-radius:8px}
-</style>
 </head>
 <body>
-<main>
 <h1>Pixel Shuffle</h1>
-<p>Rearrange the pixels of one image until they form another. Your images never leave your device.</p>
-<div class="picks">
-<label>Starting image<input id="a" type="file" accept="image/*"></label>
-<label>Target image<input id="b" type="file" accept="image/*"></label>
-</div>
-<button id="go" disabled>Shuffle pixels</button>
-<p id="msg" role="status">Choose both images to begin.</p>
+<p><label>Your image: <input id="a" type="file" accept="image/*"></label></p>
+<p><button id="go" disabled>Shuffle pixels</button></p>
+<p id="msg" role="status">Choose an image.</p>
 <canvas id="c" width="220" height="220"></canvas>
-</main>
 <script>
 const N=220, T=N*N, c=document.getElementById('c'), ctx=c.getContext('2d');
 const go=document.getElementById('go'), msg=document.getElementById('msg');
 const data={};
-for(const id of ['a','b']) document.getElementById(id).onchange=async e=>{
+function pixels(img){
+  const s=Math.min(img.width,img.height);
+  const k=document.createElement('canvas'); k.width=k.height=N;
+  const x=k.getContext('2d');
+  x.fillStyle='#fff'; x.fillRect(0,0,N,N);
+  x.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,N,N);
+  return x.getImageData(0,0,N,N);
+}
+const ready=()=>{go.disabled=!(data.a&&data.b); if(!go.disabled) msg.textContent='Ready.';};
+
+const target=new Image();
+target.onload=()=>{data.b=pixels(target); ready();};
+target.onerror=()=>{msg.textContent='target.jpg is missing. Put it in the same folder as index.html.';};
+target.src='target.jpg';
+
+document.getElementById('a').onchange=async e=>{
   const f=e.target.files[0]; if(!f) return;
   try{
-    const img=await createImageBitmap(f);
-    const s=Math.min(img.width,img.height);
-    const k=document.createElement('canvas'); k.width=k.height=N;
-    const x=k.getContext('2d');
-    x.fillStyle='#fff'; x.fillRect(0,0,N,N);
-    x.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,N,N);
-    data[id]=x.getImageData(0,0,N,N);
-    if(id==='a') ctx.putImageData(data.a,0,0);
-    go.disabled=!(data.a&&data.b);
-    msg.textContent=go.disabled?'Now choose the other image.':'Ready.';
+    data.a=pixels(await createImageBitmap(f));
+    ctx.putImageData(data.a,0,0);
+    ready();
   }catch(err){msg.textContent='That file could not be read. Try a JPG or PNG.';}
 };
 
