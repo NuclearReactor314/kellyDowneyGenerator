@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pixel Shuffle</title>
+<meta name="claude:search" content="Turns one image into another by rearranging its pixels. You pick a starting image and a target image, then watch the pixels fly into place. Images stay in your browser. Similar to pixel rearranging or image morphing toys.">
+<style>
+:root{color-scheme:light;--bg:#eef0f6;--ink:#1c1f3a;--card:#fff;--accent:#4438ca;--on:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14162b;--ink:#eceefb;--card:#21243f;--accent:#a5a0ff;--on:#14162b}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#14162b;--ink:#eceefb;--card:#21243f;--accent:#a5a0ff;--on:#14162b}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:1.5rem 1rem}
+h1{margin:0 0 .25rem;font-size:2rem}
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+label{background:var(--card);border:2px dashed var(--accent);border-radius:8px;padding:.75rem;min-width:0;cursor:pointer}
+input{width:100%;margin-top:.5rem;font:inherit;font-size:.8rem}
+button{width:100%;margin:.75rem 0;padding:.8rem;font:600 1rem system-ui;border:0;border-radius:8px;background:var(--accent);color:var(--on);cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+canvas{display:block;width:100%;aspect-ratio:1;background:var(--card);border-radius:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>Pixel Shuffle</h1>
+<p>Rearrange the pixels of one image until they form another. Your images never leave your device.</p>
+<div class="picks">
+<label>Starting image<input id="a" type="file" accept="image/*"></label>
+<label>Target image<input id="b" type="file" accept="image/*"></label>
+</div>
+<button id="go" disabled>Shuffle pixels</button>
+<p id="msg" role="status">Choose both images to begin.</p>
+<canvas id="c" width="220" height="220"></canvas>
+</main>
+<script>
+const N=220, T=N*N, c=document.getElementById('c'), ctx=c.getContext('2d');
+const go=document.getElementById('go'), msg=document.getElementById('msg');
+const data={};
+for(const id of ['a','b']) document.getElementById(id).onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{
+    const img=await createImageBitmap(f);
+    const s=Math.min(img.width,img.height);
+    const k=document.createElement('canvas'); k.width=k.height=N;
+    const x=k.getContext('2d');
+    x.fillStyle='#fff'; x.fillRect(0,0,N,N);
+    x.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,N,N);
+    data[id]=x.getImageData(0,0,N,N);
+    if(id==='a') ctx.putImageData(data.a,0,0);
+    go.disabled=!(data.a&&data.b);
+    msg.textContent=go.disabled?'Now choose the other image.':'Ready.';
+  }catch(err){msg.textContent='That file could not be read. Try a JPG or PNG.';}
+};
+
+function solve(A,B){
+  const lum=(d,i)=>.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
+  const order=d=>[...Array(T).keys()].sort((i,j)=>lum(d,i)-lum(d,j));
+  const sa=order(A), sb=order(B), at=new Int32Array(T); // at[target] = source
+  sb.forEach((t,r)=>at[t]=sa[r]);
+  const cost=(s,t)=>{let r=A[s*4]-B[t*4],g=A[s*4+1]-B[t*4+1],b=A[s*4+2]-B[t*4+2];return r*r+g*g+b*b;};
+  for(let n=0;n<4e6;n++){ // swap pairs whenever it improves the color match
+    const i=Math.random()*T|0, j=Math.random()*T|0, p=at[i], q=at[j];
+    if(cost(q,i)+cost(p,j)<cost(p,i)+cost(q,j)){at[i]=q;at[j]=p;}
+  }
+  return at;
+}
+
+let frame;
+go.onclick=()=>{
+  cancelAnimationFrame(frame);
+  go.disabled=true; msg.textContent='Matching pixels…';
+  setTimeout(()=>{
+    const A=data.a.data, at=solve(A,data.b.data), out=ctx.createImageData(N,N);
+    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const start=performance.now();
+    const draw=now=>{
+      let p=still?1:Math.min(1,(now-start)/3500);
+      const e=p*p*(3-2*p);
+      out.data.fill(0);
+      for(let t=0;t<T;t++){
+        const s=at[t];
+        const x=Math.round(s%N+(t%N-s%N)*e), y=Math.round((s/N|0)+((t/N|0)-(s/N|0))*e);
+        const o=(y*N+x)*4, i=s*4;
+        out.data[o]=A[i]; out.data[o+1]=A[i+1]; out.data[o+2]=A[i+2]; out.data[o+3]=255;
+      }
+      ctx.putImageData(out,0,0);
+      if(p<1) frame=requestAnimationFrame(draw);
+      else{msg.textContent='Done. Every pixel came from your starting image.';go.disabled=false;}
+    };
+    frame=requestAnimationFrame(draw);
+  },50);
+};
+</script>
+</body>
+</html>
