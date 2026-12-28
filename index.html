@@ -55,7 +55,7 @@ function solve(A,B){
 let frame;
 go.onclick=()=>{
   cancelAnimationFrame(frame);
-  go.disabled=true; msg.textContent='Matching pixels…';
+  go.disabled=true; msg.textContent='hmmm...';
   setTimeout(()=>{
     const A=data.a.data, at=solve(A,data.b.data), out=ctx.createImageData(N,N);
     const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -72,7 +72,7 @@ go.onclick=()=>{
       }
       ctx.putImageData(out,0,0);
       if(p<1) frame=requestAnimationFrame(draw);
-      else{msg.textContent='Done. Every pixel came from your starting image.';go.disabled=false;}
+      else{msg.textContent='hi Kelly';go.disabled=false;}
     };
     frame=requestAnimationFrame(draw);
   },50);
